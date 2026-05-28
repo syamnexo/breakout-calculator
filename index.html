@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Position Size Calculator</title>
+<style>
+  :root {
+    --bg:        #0b0e14;
+    --panel:     #131722;
+    --panel-2:   #1a1f2e;
+    --line:      #232a3a;
+    --text:      #e6e9ef;
+    --muted:     #8b93a7;
+    --accent:    #2dd4a7;   /* green */
+    --accent-dim:#1b8f72;
+    --loss:      #f06565;   /* red   */
+    --warn:      #f0b429;
+    --mono: "SF Mono", "JetBrains Mono", "Fira Code", ui-monospace, Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(900px 500px at 80% -10%, rgba(45,212,167,0.08), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 32px 16px 64px;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 880px;
+  }
+
+  header {
+    margin-bottom: 22px;
+  }
+  header h1 {
+    font-size: 20px;
+    margin: 0 0 4px;
+    letter-spacing: 0.3px;
+  }
+  header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 760px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px;
+  }
+
+  .card h2 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--muted);
+    margin: 0 0 16px;
+    font-weight: 600;
+  }
+
+  .field { margin-bottom: 16px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .input-wrap .suffix {
+    position: absolute;
+    right: 14px;
+    color: var(--muted);
+    font-size: 13px;
+    font-family: var(--mono);
+    pointer-events: none;
+  }
+  input[type="number"] {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 16px;
+    padding: 12px 44px 12px 14px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none; margin: 0;
+  }
+  input[type="number"]:focus {
+    border-color: var(--accent-dim);
+    box-shadow: 0 0 0 3px rgba(45,212,167,0.12);
+  }
+  input.invalid {
+    border-color: var(--loss);
+    box-shadow: 0 0 0 3px rgba(240,101,101,0.12);
+  }
+
+  .lev-presets {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  .lev-presets button {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 5px 9px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all .12s;
+  }
+  .lev-presets button:hover { color: var(--text); border-color: var(--accent-dim); }
+  .lev-presets button.active { color: var(--bg); background: var(--accent); border-color: var(--accent); font-weight: 600; }
+
+  /* Headline result */
+  .headline {
+    background: linear-gradient(135deg, rgba(45,212,167,0.10), rgba(45,212,167,0.02));
+    border: 1px solid var(--accent-dim);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+  .headline .label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .headline .value {
+    font-family: var(--mono);
+    font-size: 34px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+  .headline .sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+    font-family: var(--mono);
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .stat {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .stat .k {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  .stat .v {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .v.green { color: var(--accent); }
+  .v.red   { color: var(--loss); }
+
+  .notice {
+    margin-top: 14px;
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 13px;
+    display: none;
+    line-height: 1.45;
+  }
+  .notice.warn {
+    display: block;
+    background: rgba(240,180,41,0.10);
+    border: 1px solid rgba(240,180,41,0.4);
+    color: var(--warn);
+  }
+
+  footer {
+    margin-top: 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  footer button {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 7px 12px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: all .12s;
+  }
+  footer button:hover { color: var(--text); border-color: var(--accent-dim); }
+</style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Position Size Calculator</h1>
+      <p>Risk a fixed % of your balance &mdash; it sizes the position and tells you the margin to put up.</p>
+    </header>
+
+    <div class="grid">
+      <!-- INPUTS -->
+      <section class="card">
+        <h2>Inputs</h2>
+
+        <div class="field">
+          <label for="balance">Account balance</label>
+          <div class="input-wrap">
+            <input id="balance" type="number" min="0" step="any" inputmode="decimal" placeholder="1000" />
+            <span class="suffix">USD</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="risk">Risk per trade</label>
+          <div class="input-wrap">
+            <input id="risk" type="number" min="0" step="any" inputmode="decimal" placeholder="2" />
+            <span class="suffix">%</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="leverage">Leverage</label>
+          <div class="input-wrap">
+            <input id="leverage" type="number" min="1" step="any" inputmode="decimal" placeholder="10" />
+            <span class="suffix">&times;</span>
+          </div>
+          <div class="lev-presets" id="levPresets">
+            <button data-lev="3">3x</button>
+            <button data-lev="5">5x</button>
+            <button data-lev="10">10x</button>
+            <button data-lev="20">20x</button>
+            <button data-lev="50">50x</button>
+            <button data-lev="100">100x</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="sl">Stop loss distance (price move)</label>
+          <div class="input-wrap">
+            <input id="sl" type="number" min="0" step="any" inputmode="decimal" placeholder="1.5" />
+            <span class="suffix">%</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="tp">Take profit distance (price move)</label>
+          <div class="input-wrap">
+            <input id="tp" type="number" min="0" step="any" inputmode="decimal" placeholder="4.5" />
+            <span class="suffix">%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RESULTS -->
+      <section class="card">
+        <h2>Result</h2>
+
+        <div class="headline">
+          <div class="label">Margin to spend</div>
+          <div class="value" id="r-margin">&mdash;</div>
+          <div class="sub" id="r-margin-sub">&nbsp;</div>
+        </div>
+
+        <div class="stats">
+          <div class="stat">
+            <div class="k">Risk amount</div>
+            <div class="v red" id="r-risk">&mdash;</div>
+          </div>
+          <div class="stat">
+            <div class="k">Position size</div>
+            <div class="v" id="r-notional">&mdash;</div>
+          </div>
+          <div class="stat">
+            <div class="k">Profit @ TP</div>
+            <div class="v green" id="r-profit">&mdash;</div>
+          </div>
+          <div class="stat">
+            <div class="k">Loss @ SL</div>
+            <div class="v red" id="r-loss">&mdash;</div>
+          </div>
+          <div class="stat">
+            <div class="k">Risk : Reward</div>
+            <div class="v" id="r-rr">&mdash;</div>
+          </div>
+          <div class="stat">
+            <div class="k">Margin of balance</div>
+            <div class="v" id="r-marginpct">&mdash;</div>
+          </div>
+        </div>
+
+        <div class="notice" id="notice"></div>
+      </section>
+    </div>
+
+    <footer>
+      <span>Inputs are saved in this browser only.</span>
+      <button id="resetBtn">Reset</button>
+    </footer>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORE_KEY = "breakout-calc-v1";
+  var ids = ["balance", "risk", "leverage", "sl", "tp"];
+  var el = {};
+  ids.forEach(function (id) { el[id] = document.getElementById(id); });
+
+  var out = {
+    margin:    document.getElementById("r-margin"),
+    marginSub: document.getElementById("r-margin-sub"),
+    risk:      document.getElementById("r-risk"),
+    notional:  document.getElementById("r-notional"),
+    profit:    document.getElementById("r-profit"),
+    loss:      document.getElementById("r-loss"),
+    rr:        document.getElementById("r-rr"),
+    marginPct: document.getElementById("r-marginpct"),
+    notice:    document.getElementById("notice")
+  };
+
+  var DASH = "—";
+
+  function money(n) {
+    if (!isFinite(n)) return DASH;
+    return "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function num(id) {
+    var v = parseFloat(el[id].value);
+    return isFinite(v) ? v : NaN;
+  }
+
+  function setDash() {
+    out.margin.textContent = DASH;
+    out.marginSub.innerHTML = "&nbsp;";
+    out.risk.textContent = DASH;
+    out.notional.textContent = DASH;
+    out.profit.textContent = DASH;
+    out.loss.textContent = DASH;
+    out.rr.textContent = DASH;
+    out.marginPct.textContent = DASH;
+  }
+
+  function showNotice(msg) {
+    if (!msg) {
+      out.notice.className = "notice";
+      out.notice.textContent = "";
+    } else {
+      out.notice.className = "notice warn";
+      out.notice.textContent = msg;
+    }
+  }
+
+  function calc() {
+    var balance  = num("balance");
+    var riskPct  = num("risk");
+    var leverage = num("leverage");
+    var slPct    = num("sl");
+    var tpPct    = num("tp");
+
+    // Validation flags
+    el.sl.classList.toggle("invalid", el.sl.value !== "" && !(slPct > 0));
+    el.leverage.classList.toggle("invalid", el.leverage.value !== "" && !(leverage >= 1));
+
+    var ready = balance > 0 && riskPct > 0 && leverage >= 1 && slPct > 0;
+    if (!ready) {
+      setDash();
+      showNotice("");
+      return;
+    }
+
+    var riskAmount = balance * (riskPct / 100);        // USD willing to lose
+    var notional   = riskAmount / (slPct / 100);        // total position value
+    var margin     = notional / leverage;               // USD to actually put up
+    var lossAtSL   = notional * (slPct / 100);          // == riskAmount by construction
+    var marginPct  = (margin / balance) * 100;
+
+    out.margin.textContent   = money(margin);
+    out.risk.textContent     = "-" + money(riskAmount);
+    out.notional.textContent = money(notional);
+    out.loss.textContent     = "-" + money(lossAtSL);
+    out.marginPct.textContent = marginPct.toFixed(1) + "%";
+
+    // TP-dependent fields
+    if (tpPct > 0) {
+      var profit = notional * (tpPct / 100);
+      var rr = tpPct / slPct;
+      out.profit.textContent = "+" + money(profit);
+      out.rr.textContent = "1 : " + rr.toFixed(2);
+    } else {
+      out.profit.textContent = DASH;
+      out.rr.textContent = DASH;
+    }
+
+    out.marginSub.textContent = "= " + money(riskAmount) + " risk ÷ " + slPct + "% SL ÷ " + leverage + "× leverage";
+
+    // Notices (in priority order)
+    if (margin > balance) {
+      showNotice("This setup needs " + money(margin) + " of margin but you only have "
+        + money(balance) + ". Your position is too big for the account — lower your risk %, "
+        + "widen the SL, or raise the leverage.");
+    } else if (riskPct > 5) {
+      showNotice("You're risking " + riskPct + "% of your balance on a single trade. Most traders keep this at 1–2%.");
+    } else {
+      showNotice("");
+    }
+  }
+
+  // --- Leverage presets ---
+  document.getElementById("levPresets").addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-lev]");
+    if (!btn) return;
+    el.leverage.value = btn.getAttribute("data-lev");
+    syncPresets();
+    calc();
+    save();
+  });
+
+  function syncPresets() {
+    var current = el.leverage.value;
+    document.querySelectorAll("#levPresets button").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-lev") === current);
+    });
+  }
+
+  // --- Persistence ---
+  function save() {
+    var data = {};
+    ids.forEach(function (id) { data[id] = el[id].value; });
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) {}
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      ids.forEach(function (id) {
+        if (data[id] !== undefined && data[id] !== null) el[id].value = data[id];
+      });
+    } catch (e) {}
+  }
+
+  // --- Wire up ---
+  ids.forEach(function (id) {
+    el[id].addEventListener("input", function () {
+      if (id === "leverage") syncPresets();
+      calc();
+      save();
+    });
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", function () {
+    ids.forEach(function (id) { el[id].value = ""; });
+    try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+    syncPresets();
+    setDash();
+    showNotice("");
+    el.balance.focus();
+  });
+
+  // --- Init ---
+  load();
+  syncPresets();
+  calc();
+})();
+</script>
+</body>
+</html>
